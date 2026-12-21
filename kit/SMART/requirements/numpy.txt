@@ -1,0 +1,2 @@
+# Python >= 3.10. Use package builds compatible with that interpreter.
+numpy>=1.26.4

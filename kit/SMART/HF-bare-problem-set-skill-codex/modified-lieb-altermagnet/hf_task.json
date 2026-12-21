@@ -1,0 +1,44 @@
+{
+  "version": 3,
+  "collection": "../..",
+  "skill": "hartree-fock-realspace",
+  "adapter": "case_adapter.py",
+  "inputs": [
+    "case_adapter.py",
+    "config.json"
+  ],
+  "specification": [
+    "specification.md"
+  ],
+  "postprocess": "hf-postprocess",
+  "seeds": [
+    "symmetric",
+    "ordered"
+  ],
+  "energy_residual": {
+    "definition": "absolute_successive_energy_change",
+    "tolerance": 1e-08,
+    "quantity": "HF_energy",
+    "units": "",
+    "normalization": ""
+  },
+  "density_residual": {
+    "definition": "declare_unmixed_density_norm",
+    "tolerance": 1e-08
+  },
+  "iterations": {
+    "maximum": 0,
+    "fixed_by_problem": false
+  },
+  "refinement": null,
+  "checks": {
+    "code": [
+      "density_convention",
+      "noninteracting_limit"
+    ],
+    "results": [
+      "particle_number",
+      "energy_consistency"
+    ]
+  }
+}

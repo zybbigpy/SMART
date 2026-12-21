@@ -1,0 +1,4 @@
+# CPU baseline. GPU installations must follow JAX's platform/driver guidance.
+-r numpy.txt
+jax>=0.4.30
+jaxlib>=0.4.30

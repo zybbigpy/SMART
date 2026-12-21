@@ -1,0 +1,4 @@
+interface:
+  display_name: "HF Real Space"
+  short_description: "Real-space and supercell U+V Hartree-Fock workflows"
+  default_prompt: "Use $hartree-fock-realspace to build and validate a spinful lattice Hartree-Fock calculation with explicit hopping, onsite U, and nonlocal V."

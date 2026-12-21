@@ -1,0 +1,10 @@
+kit/smart_local/.venv/
+kit/smart_local/.tools/
+kit/smart_local/.bootstrap/
+kit/smart_local/tester.json
+kit/rounds/
+kit/results/
+kit/dist/
+__pycache__/
+*.pyc
+.DS_Store

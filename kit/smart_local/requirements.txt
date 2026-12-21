@@ -1,0 +1,8 @@
+# Scientific environment for the local SMART benchmark (Python >= 3.10).
+numpy>=1.26.4
+scipy>=1.11
+matplotlib>=3.8
+pytest>=7
+jax>=0.4.30
+# Node.js and npm for the kit's own Claude Code / Codex CLIs (smart_local/.tools).
+nodejs-wheel>=22

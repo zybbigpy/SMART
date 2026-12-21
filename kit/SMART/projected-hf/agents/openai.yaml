@@ -1,0 +1,4 @@
+interface:
+  display_name: "Projected Hartree–Fock"
+  short_description: "Build JAX-accelerated explicit projected-HF kernels"
+  default_prompt: "Use $projected-hf to build and validate complete JAX-accelerated Hartree and Fock kernels before solving a projected-HF model."

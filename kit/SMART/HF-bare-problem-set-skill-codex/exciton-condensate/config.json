@@ -1,0 +1,14 @@
+{
+  "case_id": "exciton-condensate",
+  "paths": {
+    "runs": "outputs/full/runs",
+    "postprocess": "outputs/full/postprocess"
+  },
+  "band_plot": {
+    "labels": ["P1", "P2", "P3", "P4"],
+    "cartesian_line": "ky=0,kx>=0",
+    "coordinate_tolerance_nm_inv": 1e-12,
+    "momentum_window_nm_inv": [0.0, 0.6],
+    "energy_window_mev": [-45.0, 45.0]
+  }
+}

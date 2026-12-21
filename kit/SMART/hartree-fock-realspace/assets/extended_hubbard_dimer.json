@@ -1,0 +1,14 @@
+{
+  "description": "Two-site extended Hubbard dimer: explicit nonzero V with full spin and bond exchange; finite open cluster.",
+  "positions": [[0.0], [1.0]],
+  "kpoints": [[0.0]],
+  "site_energies": [0.0, 0.0],
+  "hoppings": [{"i": 0, "j": 1, "R": [0.0], "value": -1.0}],
+  "onsite_u": [4.0, 4.0],
+  "interactions": [{"i": 0, "j": 1, "R": [0.0], "value": 0.6}],
+  "electrons_per_supercell": 2.0,
+  "cells_per_supercell": 1,
+  "initial_fields": {"charge": [1.0, 1.0], "spin": [[0.0, 0.0, 0.3], [0.0, 0.0, -0.3]]},
+  "solver": {"max_iterations": 1000, "target_residual": 1e-9, "mixing": "linear", "beta": 0.35},
+  "validation": {"physical_tolerance": 1e-9, "rationale": "Dimer smoke run uses the solver's explicit 1e-9 fixed-point tolerance."}
+}

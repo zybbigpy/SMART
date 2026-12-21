@@ -1,0 +1,24 @@
+{
+  "model": {
+    "ls_angstrom": 100.0,
+    "epsilon": 4.0,
+    "effective_mass": 1.3,
+    "g_shell": 1,
+    "nk": 2,
+    "screening_length": 400.0,
+    "q0_value": 0.0,
+    "seed_potential": 0.1,
+    "wc_rescale_ls": true
+  },
+  "hf": {
+    "filling": 1.0,
+    "max_iter": 8,
+    "mixing": 0.5,
+    "acceleration": "none",
+    "anderson_history": 6,
+    "tol": 1e-8,
+    "seed": "wc",
+    "seed_strength": 1e-3
+  },
+  "output": "folded_hf_result.npz"
+}

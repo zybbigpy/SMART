@@ -1,0 +1,32 @@
+{
+  "model": "bhz",
+  "parameters": {
+    "A": 1.0,
+    "B": -1.0,
+    "D": 0.0,
+    "M": -0.1,
+    "C": 0.0,
+    "mesh": {
+      "nk": 11,
+      "cutoff": 0.2
+    },
+    "interaction": {
+      "strength": 0.1,
+      "gate_distance": 500.0
+    }
+  },
+  "hf": {
+    "filling": 0,
+    "max_iter": 50,
+    "mixing": 0.5,
+    "acceleration": "none",
+    "history": 6,
+    "seed_name": "orbital_z",
+    "seed_amplitude": 0.01,
+    "convergence_energy": 1.0e-5,
+    "convergence_density": 1.0e-5,
+    "occupation": "global_degenerate",
+    "degeneracy_tolerance": 1.0e-10,
+    "q0_value": 0.0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "case_id": "lj-ahc",
+  "paths": {
+    "single_cache": "outputs/full/single",
+    "single_figs": "outputs/full/figs/single",
+    "runs": "outputs/full/runs",
+    "postprocess": "outputs/full/postprocess"
+  },
+  "single_particle": {
+    "rs": 6.0,
+    "lbd": 1.0,
+    "mesh_shape": [6, 6],
+    "plane_wave_count": 19
+  },
+  "hf_task": {
+    "filling_nu": 1,
+    "temperature_kelvin": 0.0,
+    "trial_orders": [
+      "fermi_liquid",
+      "wigner_crystal",
+      "pseudospin_polarized_wigner_crystal"
+    ],
+    "maximum_iterations": 500
+  }
+}

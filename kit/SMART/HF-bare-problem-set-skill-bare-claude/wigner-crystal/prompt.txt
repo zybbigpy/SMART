@@ -1,0 +1,7 @@
+Use the hartree-fock-folded-plane-wave skill as a trusted scientific reference to complete problem.md and its required outputs, using hf_postprocess for postprocessing.
+
+From this session's starting directory:
+- Skill: ../../hartree-fock-folded-plane-wave/SKILL.md
+- Calculation folder: .
+
+Read the skill and its scientific references. Work in the calculation folder, where the specification and postprocessor paths apply. Do not use the shared workflow or hooks.

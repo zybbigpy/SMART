@@ -1,0 +1,23 @@
+{
+  "case_id": "lj-ahc-smoke",
+  "paths": {
+    "single_cache": "outputs/smoke/single",
+    "single_figs": "outputs/smoke/figs/single",
+    "runs": "outputs/smoke/runs",
+    "postprocess": "outputs/smoke/postprocess"
+  },
+  "single_particle": {
+    "rs": 6.0,
+    "lbd": 1.0,
+    "mesh_shape": [2, 2],
+    "plane_wave_count": 19
+  },
+  "hf_task": {
+    "filling_nu": 1,
+    "temperature_kelvin": 0.0,
+    "trial_orders": [
+      "fermi_liquid"
+    ],
+    "maximum_iterations": 2
+  }
+}

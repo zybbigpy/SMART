@@ -1,0 +1,15 @@
+Use the hartree-fock-realspace skill with the shared workflow and Claude Code hooks to complete the calculation and outputs specified in problem.md, using the supplied hf_postprocess postprocessor.
+
+Start this session in the prepared calculation folder.
+Paths relative to this calculation folder:
+- Skill: ../../hartree-fock-realspace/SKILL.md
+- Workflow: ../../WORKFLOW.md
+Read both documents and follow their requirements, including the skill's linked scientific references.
+
+Use the Python environment recorded in .hf/setup_environment.json. Confirm hf_task.json points to this collection and skill. Hooks are installed; verify their native feedback.
+
+Complete hf_task.json and case_adapter.py. Set specification to ["problem.md"] and postprocess to "hf_postprocess"; declare the problem's required inputs, starts, checks, and tolerances.
+
+Run hf_smoke.py and hf_run.py as separate tool calls; wait for completion and inspect their reports. Follow the workflow's self-check and repair policy: preserve attempts, record diagnoses in memory.md, and allow at most eight repair cycles after the initial attempt.
+
+Run python ../../HF_WORKFLOW.py status --task hf_task.json to check current evidence. After acceptance, run hf_postprocess.py and report the results and unresolved limitations.

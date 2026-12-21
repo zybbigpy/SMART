@@ -1,0 +1,40 @@
+{
+  "case_id": "r3g-ground-state",
+  "paths": {
+    "runs": "outputs/full/runs",
+    "postprocess": "outputs/full/postprocess"
+  },
+  "band_plot": {
+    "labels": [
+      "fs",
+      "vp",
+      "sp",
+      "svl",
+      "svp-1",
+      "svp-3",
+      "ivc-ss",
+      "ivc-st",
+      "ivc-sp"
+    ],
+    "line": "ky=0",
+    "coordinate_tolerance_angstrom_inv": 1e-12,
+    "energy_window_mev": [
+      -120.0,
+      120.0
+    ]
+  },
+  "ivc": {
+    "orbital_labels": [
+      "A_1",
+      "B_3",
+      "B_1",
+      "A_2",
+      "B_2",
+      "A_3"
+    ],
+    "orbital_labels_note": "storage order of the 6x6 matrix in problem.md Section 4 (gamma2/2 on A1-B3, gamma1 on B1-A2 and B2-A3)"
+  },
+  "benchmark_revision": "r3g-ft-v2",
+  "temperature_K": 2.0,
+  "ranking_quantity": "HF_free_energy_per_electron"
+}

@@ -1,0 +1,40 @@
+{
+  "case_id": "modified-lieb-altermagnet",
+  "paths": {
+    "runs": "outputs/full/runs",
+    "postprocess": "outputs/full/postprocess"
+  },
+  "single_particle": {
+    "t1": -1.0,
+    "t2": 0.4,
+    "eps_A": 10.0,
+    "lattice_constant": 1.0,
+    "mesh_shape": [12, 12],
+    "path_points_per_segment": 240
+  },
+  "hf_task": {
+    "U": 5.0,
+    "electrons_per_primitive_cell": 2.0,
+    "temperature": 0.0,
+    "primitive_mesh_shape": [12, 12],
+    "primitive_refinement_mesh_shape": [18, 18],
+    "supercell_shape": [2, 2],
+    "supercell_mesh_shape": [6, 6],
+    "supercell_refinement_mesh_shape": [9, 9],
+    "named_starts": [
+      "altermagnet",
+      "ferromagnet",
+      "nonmagnetic",
+      "vortex",
+      "block"
+    ],
+    "random_collinear_starts": 8,
+    "random_vector_starts": 4,
+    "maximum_iterations": 1000,
+    "target_residual": 1e-08
+  },
+  "band_plot": {
+    "path_labels": ["G", "M", "X", "G", "Y", "M", "G"],
+    "energy_window": [-4.0, 4.0]
+  }
+}

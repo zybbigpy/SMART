@@ -1,0 +1,4 @@
+interface:
+  display_name: "HF Folded Plane Wave"
+  short_description: "Folded plane-wave Hartree-Fock workflows"
+  default_prompt: "Use $hartree-fock-folded-plane-wave to build a folded mini-BZ full plane-wave Hartree-Fock calculation."

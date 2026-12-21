@@ -1,0 +1,13 @@
+{
+  "case_id": "wigner-crystal",
+  "paths": {
+    "runs": "outputs/full/runs",
+    "postprocess": "outputs/full/postprocess"
+  },
+  "band_plot": {
+    "labels": ["reference"],
+    "path_labels": ["G", "M", "K", "G"],
+    "path_fractional": [[0.0, 0.0], [0.5, 0.0], [0.6666666666666666, 0.3333333333333333], [0.0, 0.0]],
+    "energy_reference": "global_band_minimum"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "case_id": "r5g-ahc-smoke",
+  "paths": {
+    "single_cache": "outputs/smoke/single",
+    "single_figs": "outputs/smoke/figs/single",
+    "runs": "outputs/smoke/runs",
+    "postprocess": "outputs/smoke/postprocess"
+  },
+  "single_particle": {
+    "layer_count": 5,
+    "pressure_gpa": 0.0,
+    "displacement_u_ev": 0.035,
+    "v_moire_ev": 0.0,
+    "density_nm2": 0.01,
+    "mesh_shape": [2, 2],
+    "plane_wave_shells": 2,
+    "conduction_bands": 3
+  },
+  "hf_task": {
+    "filling_nu": 1,
+    "epsilon_r": 5.0,
+    "gate_distance_nm": 10.0,
+    "layer_spacing_nm": 0.331868,
+    "temperature_kelvin": 0.0,
+    "random_starts": 1,
+    "include_fermi_liquid": true,
+    "maximum_iterations": 2
+  }
+}
+

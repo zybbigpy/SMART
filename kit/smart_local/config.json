@@ -1,0 +1,28 @@
+{
+  "kit_version": "2026.11.28",
+  "upload": {
+    "host": "<cluster>"
+  },
+  "rounds": [],
+  "hosts": [
+    "claude",
+    "codex"
+  ],
+  "cli": {
+    "claude": "2.1.332",
+    "codex": "0.172.0"
+  },
+  "effort": "xhigh",
+  "per_host_concurrency": 7,
+  "round_budget_minutes": 300,
+  "case_timeout_minutes": {
+    "bare": 90,
+    "skill": 90,
+    "hook": 120
+  },
+  "max_answers": 5,
+  "max_continues": 8,
+  "max_retries": 3,
+  "min_free_gb": 4,
+  "prune_over_mb_after_pack": 25
+}
