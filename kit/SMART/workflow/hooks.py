@@ -130,21 +130,14 @@ def incomplete_batches(claims):
             if not runtime.number(totals.get(seed)) or count > BATCH_FRACTION * totals[seed]}
 
 
-def open_holes(claims):
-    """Scans with holes at more than BATCH_FRACTION of their points that continuation has not yet followed up: {group: entry}."""
-    return {label: entry for label, entry in (claims.get("scan_holes") or {}).items()
-            if entry["holes"] > BATCH_FRACTION * entry["points"] and entry["continued"] < entry["holes"]}
-
-
 def open_questions(claims):
     return (bool(claims.get("unresolved_competitors")) or claims.get("refinement_established") is False
-            or bool(incomplete_batches(claims)) or bool(open_holes(claims)))
+            or bool(incomplete_batches(claims)))
 
 
 def open_amount(claims):
-    """How much an accepted record leaves open: undecided scan points, scan holes, unresolved competitors, and unresolved refinements."""
-    return (sum(count for count, _ in incomplete_batches(claims).values()) + sum(entry["holes"] for entry in open_holes(claims).values())
-            + len(claims.get("unresolved_competitors") or [])
+    """How much an accepted record leaves open: undecided scan points, unresolved competitors, and unresolved refinements."""
+    return (sum(count for count, _ in incomplete_batches(claims).values()) + len(claims.get("unresolved_competitors") or [])
             + sum(1 for entry in claims.get("refinement") or [] if not entry.get("established")))
 
 
@@ -241,55 +234,6 @@ def lost_message(lost):
             "instead of reporting them as unresolved.")
 
 
-def risen_energies(task, records, run_id):
-    """Converged energies that an earlier accepted attempt had lower: {seed: (points risen, points compared, largest rise, energy now, energy then, run id)}.
-
-    The HF energy is variational, so a start that converges higher than it did before has not been improved by the change made in between.
-    A single start is compared through its energy, a batch through "point_energies" at the points that converged in both attempts.
-    A batch counts when more than BATCH_FRACTION of its points rose.
-    """
-    margin = runtime.FACTOR * task.data["energy_residual"]["tolerance"]
-    risen = {}
-    for name, report in earlier_reports(task, run_id):
-        if report.get("status") != "accepted":
-            continue
-        earlier = {(row.get("seed"), row.get("group", "")): row for row in report.get("records", []) if row.get("strict_converged")}
-        for row in records:
-            old = earlier.get((row.get("seed"), row.get("group", "")))
-            if not old or not row.get("strict_converged"):
-                continue
-            now, then = row.get("point_energies"), old.get("point_energies")
-            if isinstance(now, list) and isinstance(then, list) and len(now) == len(then):
-                pairs = [(a, b) for a, b in zip(now, then) if runtime.number(a) and runtime.number(b)]
-                rises = [a - b for a, b in pairs if a - b > margin]
-                found = (len(rises), len(pairs), max(rises), None, None, name) if len(rises) > BATCH_FRACTION * len(now) else None
-            elif runtime.number(row.get("energy")) and runtime.number(old.get("energy")) and row["energy"] - old["energy"] > margin:
-                found = (1, 1, row["energy"] - old["energy"], row["energy"], old["energy"], name)
-            else:
-                found = None
-            if found and (row["seed"] not in risen or (found[0], found[2]) > (risen[row["seed"]][0], risen[row["seed"]][2])):
-                risen[row["seed"]] = found
-    return risen
-
-
-def risen_message(risen):
-    if not risen:
-        return ""
-    rows = [f"{seed} converged at {brief(now)}, attempt {run} had it converged at {brief(then)}" if now is not None else
-            f"batch {seed} converged to a higher energy than in attempt {run} at {count} of the {compared} points converged in both (largest rise {brief(rise)})"
-            for seed, (count, compared, rise, now, then, run) in risen.items()]
-    return ("ENERGY ROSE: " + "; ".join(rows) + ". The HF energy is variational: unless the Hamiltonian or the energy definition was corrected "
-            "since that attempt, the earlier solution is the better one and a change made since then lost that branch. A start that converges faster "
-            "onto a higher energy has not been improved. Give these starts or points back the mixer, damping and seed of that attempt, "
-            "and do not report the higher solution as the lowest state there.")
-
-
-def told_before(task, run_id):
-    """Whether the latest earlier accepted attempt already carried an ENERGY ROSE notice."""
-    accepted = [(name, report) for name, report in earlier_reports(task, run_id) if report.get("status") == "accepted"]
-    return bool(accepted) and bool(risen_energies(task, accepted[-1][1].get("records", []), accepted[-1][0]))
-
-
 def resolving_means(task):
     budget = task.data["iterations"]
     if budget["fixed_by_problem"]:
@@ -301,37 +245,6 @@ def resolving_means(task):
 
 PER_START = ("Change only the starts or points that did not converge: each start may use its own damping or mixer, "
              "and a start that already converged keeps its settings.")
-
-
-BATCH_RULES = ("These are batch records, so the workflow does not rank individual parameter points. Decide each point by the rules the workflow applies "
-               "to single starts. The lowest converged solution decides a point when every other start there either met both tolerances or has settled: "
-               "its energy has stopped changing (by less than one hundredth of the energy tolerance per iteration) and equals the lowest converged energy "
-               "of that point within ten energy tolerances. A settled start cannot lower the energy at this resolution, so the point is decided: it takes "
-               "the label of the converged solution, and the record counts it in \"settled_points\", not in \"unresolved_points\". A point is unresolved, "
-               "and marked inconclusive in the saved arrays and figures, only when no start converged there, or when a start that did not converge "
-               "lies below the lowest converged energy or still has a changing energy. "
-               "At a point where two starts end within ten energy tolerances of each other they are the same state within the numerical resolution: "
-               "an order parameter that separates them only at the level of the convergence tolerances is not a resolved broken symmetry, "
-               "and the point takes the label of the symmetric solution. "
-               "A point that the problem names individually is a point of the scan: solve it with the same starts and settings as the scan, "
-               "and make sure its label agrees with the scan points around it. A start that keeps its order at the neighbouring points and loses it "
-               "at the named point has lost its branch there; continue it from a neighbouring solution before labelling the point. "
-               "Give every batch record \"point_energies\": one energy per point in a fixed order, null where the start did not meet both tolerances. "
-               "The workflow compares them between attempts and reports the points at which a start now converges to a higher energy than before. "
-               "Give every batch record also \"point_shape\": the lengths of the scan axes, with the energies in row-major order (last axis fastest). "
-               "The workflow then finds the points at which the starts end at the same energy although points on both sides have them separated.")
-
-HOLES = ("A solution that exists on both sides of a point normally exists at it too, so a start has most likely lost its branch there: "
-         "a weak seed where the symmetric solution is also locally stable, or a warm start carried in from the symmetric side, converges to "
-         "the symmetric solution and meets both tolerances. No residual shows this, and more iterations or another mixer do not help. "
-         "Re-solve these points starting from the converged solution of a neighbouring point where the starts are separated, sweeping in "
-         "from both sides, and keep for each point the solution of lower energy. Report in the batch record \"continued_points\": the number "
-         "of its points whose final solution was started from a neighbouring solution. Points that still merge after that are a re-entrant "
-         "region of the diagram; say so in the report.")
-
-SAME_BRANCH = ("A change of mixer or damping must lead a point to the same solution as before. Compare, at the points that had already converged, "
-               "the new energies with those of the earlier attempt: a start that now converges to a higher energy than it had has lost its branch. "
-               "The HF energy is variational, so the earlier solution is the better one there, and those points keep their earlier settings.")
 
 
 def finest_levels(pairs):
@@ -379,30 +292,18 @@ def accepted_message(task, assessment):
                          f"so the lowest converged start, {entry['lowest']}, is the ground state among its declared starts.")
         parts[start:] = [text[:1].upper() + text[1:] for text in parts[start:]]
     if not claims["groups"]:
-        parts.append(BATCH_RULES)
+        parts.append("These are batch records, so the workflow does not rank individual parameter points. Derive each point's classification "
+                     "only from solutions that met both tolerances, and mark every other point inconclusive in the saved arrays and figures. "
+                     "At a point where two starts end within ten energy tolerances of each other they are the same state within the numerical resolution: "
+                     "an order parameter that separates them only at the level of the convergence tolerances is not a resolved broken symmetry, "
+                     "and the point takes the label of the symmetric solution.")
     if claims["unresolved_points"]:
         parts.append("Points reported as unresolved: " + ", ".join(f"{seed} {count}" for seed, count in claims["unresolved_points"].items()) +
                      ". State these counts in the report.")
-    if claims.get("settled_points"):
-        parts.append("Points at which a start settled at the lowest converged energy without meeting the density tolerance: " +
-                     ", ".join(f"{seed} {count}" for seed, count in claims["settled_points"].items()) + ". State these counts in the report.")
     for seed, (count, total) in incomplete_batches(claims).items():
         parts.append(f"SCAN INCOMPLETE: batch {seed} leaves {count}" + (f" of {total}" if runtime.number(total) else "") +
-                     " points unresolved. A scan with that many undecided points does not answer the problem. First count again by the rule above: "
-                     "a start that has settled at the lowest converged energy of its point does not leave that point unresolved. "
-                     "For the points that remain, which converge slowly near a phase boundary, give them more iterations or an accelerated mixer "
-                     "rather than relabelling them. " + SAME_BRANCH)
-    holes = open_holes(claims)
-    for label, entry in (claims.get("scan_holes") or {}).items():
-        where = f"at {entry['holes']} of the {entry['points']} points of " + (f"group {label}" if label else "the scan")
-        between = (f" the starts {', '.join(entry['seeds'])} converge to the same energy although, along a scan axis, points on both sides "
-                   "have them separated by more than ten energy tolerances")
-        if label in holes:
-            parts.append("SCAN HOLES: " + where + between + ". " + HOLES)
-        else:
-            parts.append(where[:1].upper() + where[1:] + between +
-                         (f"; {entry['continued']} points were continued from a neighbouring solution" if entry["continued"] else "") +
-                         ". State this in the report.")
+                     " points unresolved. A scan with that many undecided points does not answer the problem. Points near a phase boundary "
+                     "converge slowly: give the unresolved points more iterations or an accelerated mixer rather than relabelling them.")
     if claims["unconverged"]:
         rows = [f"{row['seed']} (energy {brief(row['energy'])}, energy residual {brief(row['energy_residual'])}, density residual {brief(row['density_residual'])}, {row['iterations']} iterations)"
                 for row in claims["unconverged"]]
@@ -413,9 +314,6 @@ def accepted_message(task, assessment):
     worse = worse_batches(task, assessment)
     if worse:
         parts.append(worse_message(worse))
-    risen = risen_energies(task, records, assessment["run_id"])
-    if risen:
-        parts.append(risen_message(risen))
     for entry in claims["refinement"]:
         if entry["established"]:
             parts.append(f"Refinement {entry['coarser']} -> {entry['finer']}: both levels converged" +
@@ -434,7 +332,7 @@ def accepted_message(task, assessment):
     mixed = [row["seed"] for row in claims["unconverged"] if row["seed"] in claims["unresolved_points"]]
     if mixed:
         parts.append("Batch " + ", ".join(mixed) + " is labelled not converged as a whole because its reported residuals exceed the tolerances. "
-                     "A batch record reports the worst residuals over the points it presents as converged; the points counted in unresolved_points or settled_points are excluded from that maximum. "
+                     "A batch record reports the worst residuals over the points it presents as converged; the points counted in unresolved_points are excluded from that maximum. "
                      "If you reported the worst over all points, correct the record and rerun so that the converged points can support claims.")
     if claims["revised_targets"]:
         parts.append("Accuracy targets revised after results were known; state each one and its reason in the report: " +
@@ -452,29 +350,17 @@ def accepted_message(task, assessment):
     if retry:
         allowance = (f"Up to {RESOLVING_RERUNS - used} resolving rerun(s) remain" if used < RESOLVING_RERUNS else
                      f"One further resolving rerun is allowed, because the last one at least halved what was open (from {before} to {amount}),")
-        only_holes = holes and not (claims.get("unresolved_competitors") or claims.get("refinement_established") is False
-                                    or incomplete_batches(claims))
-        means = ("continue the merged points from a neighbouring solution as described under SCAN HOLES" if only_holes else
-                 ("for SCAN HOLES, continuation from a neighbouring solution as described there; for the other items, " if holes else "")
-                 + resolving_means(task))
         parts.append("NEXT STEP: do not postprocess or write the report yet. " + allowance + " for the items in capitals: "
-                     + means + ". " + PER_START + " Keep everything else unchanged, then run hf_smoke.py and hf_run.py again. "
+                     + resolving_means(task) + ". " + PER_START + " Keep everything else unchanged, then run hf_smoke.py and hf_run.py again. "
                      "Do not name a ground state, or quote a reference value, that stands unresolved above.")
-    elif unanswered and (lost or worse or risen) and used < RESOLVING_RERUNS + RESTORING_RERUNS:
+    elif unanswered and (lost or worse) and used < RESOLVING_RERUNS + RESTORING_RERUNS:
         parts.append(f"NEXT STEP: do not postprocess or write the report yet. The {RESOLVING_RERUNS} resolving reruns are used, but one restoring rerun is allowed "
-                     "because convergence or a lower-energy solution was lost: give " + ", ".join(dict.fromkeys(list(lost) + list(worse) + list(risen))) +
+                     "because convergence was lost: give " + ", ".join(list(lost) + [seed for seed in worse if seed not in lost]) +
                      " the settings under which they converged in the attempt named above, "
                      "leave every other start exactly as it is now, then run hf_smoke.py and hf_run.py again.")
     elif unanswered:
         parts.append(f"{used} resolving reruns have already been made without resolving everything. Stop rerunning and report the items in capitals as unresolved; "
                      "do not name a ground state or quote a reference value that stands unresolved above. " + closing)
-    elif risen and not told_before(task, assessment["run_id"]):
-        parts.append("NEXT STEP: do not postprocess or write the report yet. One restoring rerun is allowed because a lower-energy solution was lost: give "
-                     + ", ".join(risen) + " the settings of the attempt named above, leave every other start exactly as it is now, "
-                     "then run hf_smoke.py and hf_run.py again.")
-    elif risen:
-        parts.append("The restoring rerun did not bring the lower energy back. Stop rerunning: report the item in capitals, quote the lower earlier energy "
-                     "as the best variational result for those starts or points, and do not present the higher solution as the lowest state. " + closing)
     else:
         parts.append(closing)
     return " ".join(parts)

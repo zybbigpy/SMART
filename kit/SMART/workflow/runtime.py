@@ -496,22 +496,6 @@ def assess_record(task, row, run_dir, baseline=None, dry=False):
     unresolved = row.get("unresolved_points")
     if unresolved is not None and (type(unresolved) is not int or unresolved < 0 or not batch or unresolved > points):
         issues.append("unresolved_points must be a count between 0 and points on a batch record")
-    settled = row.get("settled_points")
-    if settled is not None and (type(settled) is not int or settled < 0 or not batch
-                                or settled + (unresolved if type(unresolved) is int else 0) > points):
-        issues.append("settled_points must be a count on a batch record, and together with unresolved_points at most points")
-    energies = row.get("point_energies")
-    if energies is not None and (not batch or not isinstance(energies, list) or len(energies) != points
-                                 or any(value is not None and not number(value) for value in energies)):
-        issues.append("point_energies must list, on a batch record, one energy per point in a fixed order, "
-                      "with null where this start did not meet both tolerances")
-    shape = row.get("point_shape")
-    if shape is not None and (not batch or not isinstance(shape, list) or not shape
-                              or any(type(length) is not int or length < 1 for length in shape) or math.prod(shape) != points):
-        issues.append("point_shape must list, on a batch record, the lengths of the scan axes, whose product is points")
-    continued = row.get("continued_points")
-    if continued is not None and (type(continued) is not int or continued < 0 or not batch or continued > points):
-        issues.append("continued_points must be a count between 0 and points on a batch record")
     strict = all(converged.values())
     # A failed physical check on a converged state invalidates a claim. On a state that is not
     # converged, and in a dry run of a few iterations, it is only a description of that state.
@@ -542,51 +526,6 @@ def assess_record(task, row, run_dir, baseline=None, dry=False):
             "accepted": not issues}
 
 
-def scan_holes(records, margin):
-    """Scan points at which starts that are separated on both sides end at the same energy: {group: {holes, points, seeds, continued}}.
-
-    Compared are the batch records of one group that give ``point_energies`` and the same ``point_shape``: the lengths of the
-    scan axes, with the energies in row-major order (last axis fastest). At a point the starts are separated when their converged
-    energies differ by more than ``margin`` and merged when they agree within it; a point at which fewer than two starts
-    converged is neither. A hole is a merged point with separated points on both sides of it along at least one scan axis.
-    A solution that exists on both sides of a point normally exists at it too, so a hole is where a start has most likely lost
-    its branch: a weak seed, or a warm start carried in from the symmetric side, converges to the symmetric solution and meets
-    both tolerances, which no residual and no earlier attempt can show. ``continued`` adds up the ``continued_points`` that the
-    records report: the points whose final solution was started from the converged solution of a neighbouring point.
-    """
-    found = {}
-    for label in sorted({row.get("group", "") for row in records}):
-        rows = [row for row in records if row.get("group", "") == label and isinstance(row.get("point_energies"), list)
-                and isinstance(row.get("point_shape"), list) and row["point_shape"]
-                and all(type(length) is int and length > 0 for length in row["point_shape"])]
-        shapes = {tuple(row["point_shape"]) for row in rows}
-        if len(rows) < 2 or len(shapes) != 1:
-            continue
-        shape = shapes.pop()
-        total = math.prod(shape)
-        if any(len(row["point_energies"]) != total for row in rows):
-            continue
-        state = []
-        for values in zip(*(row["point_energies"] for row in rows)):
-            known = [value for value in values if number(value)]
-            state.append(max(known) - min(known) > margin if len(known) > 1 else None)
-        hole, stride = [False] * total, total
-        for length in shape:
-            stride //= length
-            for first in range(total):
-                if (first // stride) % length:
-                    continue  # not the first point of a line along this axis
-                line = range(first, first + stride * length, stride)
-                separated = [index for index in line if state[index]]
-                for index in line:
-                    if separated and separated[0] < index < separated[-1] and state[index] is False:
-                        hole[index] = True
-        if any(hole):
-            found[label] = {"holes": sum(hole), "points": total, "seeds": [row["seed"] for row in rows],
-                            "continued": sum(row["continued_points"] for row in rows if type(row.get("continued_points")) is int)}
-    return found
-
-
 def claims(task, records):
     """What an attempt can support, decided here from the reported residuals and energies.
 
@@ -599,11 +538,6 @@ def claims(task, records):
     than SETTLED times the tolerance per iteration) and equals the lowest converged energy within
     FACTOR tolerances: it cannot lower the ground-state energy at this resolution, so it is listed as
     settled at the lowest energy and does not leave the ground state open.
-
-    The workflow does not see the individual points of a batch record. The adapter applies the same
-    two rules point by point and reports the counts: ``unresolved_points`` and ``settled_points``.
-    Where batch records give ``point_energies`` and ``point_shape``, ``scan_holes`` finds the points
-    at which starts that are separated on both sides end at the same energy.
     """
     spec = task.data["energy_residual"]
     good = [row for row in records if row.get("claimable")]
@@ -617,8 +551,6 @@ def claims(task, records):
                                "iterations": row.get("iterations")} for row in loose],
               "unresolved_points": {row["seed"]: row["unresolved_points"] for row in records if row.get("unresolved_points")},
               "batch_points": {row["seed"]: row["points"] for row in records if row.get("unresolved_points")},
-              "settled_points": {row["seed"]: row["settled_points"] for row in records if row.get("settled_points")},
-              "scan_holes": scan_holes(records, FACTOR * spec["tolerance"]),
               "groups": {}, "unresolved_competitors": [], "ground_state_resolved": None, "revised_targets": []}
     for row in records:
         for revision in row.get("revisions") or []:

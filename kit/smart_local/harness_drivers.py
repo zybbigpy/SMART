@@ -25,8 +25,7 @@ LIMITS = ("rate_limit", "rate limit", "ratelimit", "usage_limit", "usage limit",
 
 
 def emit(event, **fields):
-    # ASCII escapes: the parent decodes UTF-8, while Windows pipes use the locale code page (cp949 on Korean systems)
-    print(json.dumps({"event": event, **fields}, ensure_ascii=True), flush=True)
+    print(json.dumps({"event": event, **fields}, ensure_ascii=False), flush=True)
 
 
 class DriverError(Exception):
@@ -288,15 +287,9 @@ def run_claude(args, prompt):
     try:
         ch.send({"type": "control_request", "request_id": "smart-init", "request": {"subtype": "initialize"}})
         started = False
-        # Background commands and agents that are still running. Claude Code ends its turn while they
-        # run and starts a new turn by itself when one finishes, as long as its input stays open.
-        background = set()
         for msg in ch.messages():
             kind = msg.get("type")
-            if kind == "system" and msg.get("subtype") == "background_tasks_changed":
-                background = {task.get("task_id") for task in msg.get("tasks") or []}
-                ch.changed("background_tasks", "all", ",".join(sorted(map(str, background))) or "none")
-            elif kind == "control_response" and msg.get("response", {}).get("request_id") == "smart-init":
+            if kind == "control_response" and msg.get("response", {}).get("request_id") == "smart-init":
                 response = msg["response"]
                 if response.get("subtype") != "success":
                     raise DriverError(str(response.get("error", "Claude initialization failed")))
@@ -337,10 +330,6 @@ def run_claude(args, prompt):
                 elif subtype in ("task_started", "task_notification", "task_updated"):
                     status = (msg.get("patch") or {}).get("status") or msg.get("status")
                     ch.changed("task_status", msg["task_id"], status or ("started" if subtype == "task_started" else None))
-                    if subtype == "task_started" and msg.get("is_backgrounded"):
-                        background.add(msg["task_id"])
-                    elif status in ("completed", "failed", "killed", "stopped", "cancelled"):
-                        background.discard(msg["task_id"])
             elif kind == "stream_event":
                 event = msg.get("event", {})
                 if event.get("type") in ("content_block_start", "content_block_delta"):
@@ -351,11 +340,6 @@ def run_claude(args, prompt):
                 if not started:
                     raise DriverError("Claude finished without confirming its session ID", "protocol")
                 answer = msg.get("result") or ""
-                if background or msg.get("queued_turn_count"):
-                    # Not the answer yet: the session waits for background work, or a further turn is
-                    # queued. Keep it as the answer so far (the runner keeps the last one) and stay.
-                    emit("final", text=answer, question=False, background=len(background))
-                    continue
                 emit("final", text=answer, question=final_question(answer))
                 return
     finally:

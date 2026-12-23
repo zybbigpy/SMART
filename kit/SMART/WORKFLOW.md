@@ -331,42 +331,11 @@ more points unresolved than an earlier attempt did: keep the earlier settings
 for the points that converged then. One such restoring rerun is allowed even
 after the two resolving reruns are used.
 
-A change of mixer or damping must lead a start to the same solution as
-before. After such a change compare, at the points or starts that had already
-converged, the new energies with those of the earlier attempt. A start that
-now converges to a higher energy than it had has lost its branch: the HF
-energy is variational, so the earlier solution is the better one, and that
-start or point keeps its earlier settings. A scan in which an ordered start
-suddenly converges everywhere in a few iterations has usually collapsed onto
-the symmetric solution, not improved.
-
-In a scan, decide each point by the rules that the workflow applies to single
-starts. The lowest converged solution decides a point when every other start
-there either met both tolerances or has settled: its energy has stopped
-changing (by less than one hundredth of the energy tolerance per iteration)
-and equals the lowest converged energy of that point within ten energy
-tolerances. A settled start cannot lower the energy at this resolution. The
-point is then decided, takes the label of the converged solution, and is
-counted in `"settled_points"`, not in `"unresolved_points"`. This is the
-usual fate of an ordered start outside the ordered phase: it decays slowly
-towards the symmetric solution, its energy is already that of the symmetric
-solution, and only its density residual is still above the tolerance. More
-iterations for such a point buy nothing. A point is unresolved only when no
-start converged there, or when a start that did not converge lies below the
-lowest converged energy or still has a changing energy.
-
-Two starts that end within ten energy tolerances of each other at
+In a scan, two starts that end within ten energy tolerances of each other at
 a point are the same state within the numerical resolution. An order
 parameter that separates them only at the level of the convergence tolerances
 is not a resolved broken symmetry; the point takes the label of the symmetric
 solution.
-
-A point that the problem names individually, such as a representative point
-of a phase diagram, is a point of the scan. Solve it with the same starts and
-settings as the scan and check that its label agrees with the scan points
-around it. A start that keeps its order at the neighbouring points and loses
-it at the named point has lost its branch there; continue it from a
-neighbouring solution before labelling the point.
 
 Two earlier rules failed in opposite directions. Accepting a start on its
 energy change alone let a phase diagram be built on a branch that was not
@@ -378,46 +347,13 @@ failure to converge is not an error.
 For a scan, one record may represent a declared batch. Set `"points"` to the
 number of parameter points (greater than 1); `energy` may then be `null`. The
 reported residuals are the worst over the points the batch presents as
-converged, excluding the points counted in `"unresolved_points"` and, for a
-start that only settled there, in `"settled_points"`, and
+converged, excluding the points counted in `"unresolved_points"`, and
 `iterations` is the largest over its points. A batch whose reported residuals
 exceed the tolerances is labelled not converged as a whole and supports no
-claim at any point. A point that is unresolved by the rule above
-is marked inconclusive in the saved arrays and
+claim at any point. A point that did
+not converge within the budget is marked inconclusive in the saved arrays and
 figures, takes no part in any classification or phase boundary, and is counted
-in `"unresolved_points"`. A point decided with a settled start is counted in
-`"settled_points"`; the two counts together cannot exceed `"points"`, and the
-report states both. Give every batch record `"point_energies"`: a list with
-one energy per point, in the same order in every attempt, and `null` where
-the start did not meet both tolerances. The workflow compares these lists, and
-the energies of single starts, with the earlier accepted attempts. Where a
-start now converges to a higher energy than it did before, by more than ten
-energy tolerances, the feedback reports **ENERGY ROSE** and allows one
-restoring rerun. Unless the Hamiltonian or the energy definition was corrected
-in between, the earlier solution is the better one.
-
-Give every batch record also `"point_shape"`: the lengths of the scan axes,
-with `"point_energies"` in row-major order (last axis fastest). Where the
-batch records of one group share a shape, the workflow compares their
-energies point by point. At a point the starts are separated when their
-converged energies differ by more than ten energy tolerances, and merged when
-they agree within that. A merged point with separated points on both sides of
-it along a scan axis is a hole. A solution that exists on both sides of a
-point normally exists at it too, so a hole is where a start has most likely
-lost its branch: a weak seed where the symmetric solution is also locally
-stable, or a warm start carried in from the symmetric side, converges to the
-symmetric solution and meets both tolerances. No residual shows this, and no
-earlier attempt has a lower energy to compare with. When holes cover more
-than 2% of the points the feedback reports **SCAN HOLES**, and the scan does
-not answer the problem until those points have been re-solved by
-continuation: start each from the converged solution of a neighbouring point
-where the starts are separated, sweep in from both sides, and keep the
-solution of lower energy. Report the number of points solved this way as
-`"continued_points"`. Points that still merge after continuation are a
-re-entrant region; the report says so. More iterations or another mixer are
-not a remedy for a hole.
-
-The workflow does not rank individual points of a
+in `"unresolved_points"`. The workflow does not rank individual points of a
 batch; the saved arrays must enumerate every requested point and seed, and the
 checks must verify that coverage.
 

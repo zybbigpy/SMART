@@ -32,20 +32,17 @@ def edit(key, value):
 
 def registered(cwd, host):
     receipt = cwd / ".hf" / ("hook-installation-" + host + ".json")
-    record = json.loads(receipt.read_text(encoding="utf-8"))
+    record = json.loads(receipt.read_text())
     cmd, = record["commands"]
     if record["launch_check"]["launcher"] != "passed":
         raise ValueError(f"Hook launcher check did not pass in {cwd}")
     events = {"PreToolUse": "Bash|PowerShell", "PostToolUse": "*"}
     if host == "claude":
         events["PostToolUseFailure"] = "*"
-    handler = {"type": "command", "command": cmd, "timeout": 30}
-    if host == "codex" and record.get("platform") == "win32":
-        # The installer (SMART/workflow/project.py) adds the Windows command field for Codex on Windows.
-        handler["commandWindows"] = cmd
-    expected = {"hooks": {event: [{"matcher": match, "hooks": [dict(handler)]}] for event, match in events.items()}}
+    expected = {"hooks": {event: [{"matcher": match, "hooks": [
+        {"type": "command", "command": cmd, "timeout": 30}]}] for event, match in events.items()}}
     path = cwd / (".codex/hooks.json" if host == "codex" else ".claude/settings.json")
-    if json.loads(path.read_text(encoding="utf-8")) != expected:
+    if json.loads(path.read_text()) != expected:
         raise ValueError(f"Review changed project settings before granting trust: {path}")
     return cmd
 

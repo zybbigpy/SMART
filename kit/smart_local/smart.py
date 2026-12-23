@@ -56,13 +56,6 @@ HOSTS = ("claude", "codex")
 # Results. A later "start" does not rerun these; blocked, interrupted and not_started cases are tried again.
 DONE = ("complete", "repair_exhausted", "incomplete", "timeout")
 ANSWER = "decide by yourself"
-# Sent when a session is taken up again after a turn that was cut off (usage limit, stop, time limit).
-RESUME = ("continue. The earlier turn was cut off before you gave your final answer. Background commands and agents "
-          "started in it are no longer running: check what is on disk, run again what is missing, and finish the task "
-          "with your final answer.")
-# Sent when a turn ended with an empty answer; an empty answer is not a result.
-NO_ANSWER = ("Your last turn ended without an answer. Background commands and agents from earlier turns are no longer "
-             "running. Check what is on disk, run again what is missing, and reply with your final answer to the task.")
 HF_BUSY = ("HF operation lock present", "latest HF attempt has no completed report")
 
 
@@ -590,15 +583,13 @@ def run_case(row, rdir, cfg, env, stop, round_deadline):
     prompt_path = Path(row["cwd"]) / "prompt.txt"
     if sha256(prompt_path) != row["prompt_sha256"] or sha256(Path(row["cwd"]) / "problem.md") != row["problem_sha256"]:
         return finish("blocked", "prompt.txt or problem.md differs from the template.")
-    message = RESUME if state.get("session") else prompt_path.read_bytes().decode("utf-8-sig")
+    message = "continue" if state.get("session") else prompt_path.read_bytes().decode("utf-8-sig")
     state["phase"] = "working"
     hooked = row["suite"] == "hook"
     while True:
         save(sdir / "state.json", state)
         outcome = run_turn(row, message, state, sdir, deadline, cfg, env, stop)
-        answered = bool((outcome["final"] or "").strip())
-        if answered or (outcome["final"] is not None and not (state.get("final") or "").strip()):
-            # An empty answer does not replace an answer given in an earlier turn.
+        if outcome["final"] is not None:
             state["final"] = outcome["final"]
             (sdir / "final.md").write_text(outcome["final"], encoding="utf-8")
         if outcome["stopped"]:
@@ -627,26 +618,14 @@ def run_case(row, rdir, cfg, env, stop, round_deadline):
                              spent=state.get("spent", 0) + time.time() - now)
                 save(sdir / "state.json", state)
                 return state
-            message = RESUME
+            message = "continue"
             continue
         if outcome["question"] and state["answers"] < cfg["max_answers"]:
             state["answers"] += 1
             message = ANSWER
             continue
         if not hooked:
-            if answered:
-                return finish("complete", "Final response received.")
-            # A turn that ends with nothing said (seen when a session is taken up again after its background
-            # work was killed) is asked for the answer instead of being recorded as complete.
-            if time.time() >= deadline:
-                return finish("timeout", "No final answer within the %g-minute case limit or the round budget."
-                              % case_limit(cfg, row["suite"]))
-            if state["continues"] >= cfg["max_continues"]:
-                return finish("incomplete", "The session ended %d turns in a row without a final answer."
-                              % (state["continues"] + 1))
-            state["continues"] += 1
-            message = NO_ANSWER
-            continue
+            return finish("complete", "Final response received.")
         if budget_spent(outcome["final"] or ""):
             # Do not push the agent past the eight-cycle rule with "continue".
             return finish("repair_exhausted", "The agent reported its repair budget as exhausted: " + evidence["detail"])

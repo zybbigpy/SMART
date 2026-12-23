@@ -1,7 +1,7 @@
 # SMART
 
-> **Private draft, 2026-12-21. Not released.** Code license: *[pending]*. This repository will also hold the
-> analysis code, figure sources and survey code of the paper; for now it holds the SMART kit only.
+> This tag, `benchmark-2026.11.27`, is the version used for the 1,050 benchmark attempts of the paper. The current
+> version is on `main`.
 
 SMART lets a language-model agent carry out Hartree–Fock (HF) calculations whose results a researcher can check
 without repeating them. It has three parts:
@@ -11,8 +11,19 @@ without repeating them. It has three parts:
   explicit numerical evidence.
 - **Runner.** Schedules attempts for Claude Code and Codex and packs what each attempt left.
 
-This is the current version of the kit (`main`): the revised scan rules of Sec. III C and all runner fixes made after
-kit 2026.11.28, including the empty-answer fix of 2026-12-16.
+The problems, skills, checks and hooks (`kit/SMART/`) are byte-identical for all 1,050 attempts. The runner
+(`kit/smart_local/*.py`) had small fixes between batches. This tag has the runner of the first Codex batch. Each
+`round.json` in the data records a SHA-256 fingerprint of `kit/SMART/` and the runner scripts together:
+
+| Attempts | Fingerprint | Runner |
+|---|---|---|
+| Batch 1, Codex | `e636e70433f4` | this tag |
+| Batch 1, Claude | `cf722409d27a` | revised `harness_drivers.py` |
+| Batch 2, Codex | `2156dd499795` | revised `harness_drivers.py` and `trust_hooks.py` |
+| Claude attempts rerun after the scheduling defect | `84c8faaf6f5e` | revised `harness_drivers.py` and `smart.py` |
+
+`config.json` holds the limits of the first Codex batch: 40 minutes for BARE and SKILL, 60 for SMART. Batch 2 and part
+of the Claude rounds used 90 and 120; each `round.json` records its own.
 
 ## Layout
 
@@ -25,7 +36,6 @@ kit/
     hartree-fock-kp/  hartree-fock-folded-plane-wave/  projected-hf/  hartree-fock-realspace/   skills
     workflow/  WORKFLOW.md  HF_WORKFLOW.py          checks, hooks, acceptance rules
   smart_local/            runner (smart.py), harness drivers, hook trust
-  tests/                  test_gate.py, test_runner_answers.py
 ```
 
 The problems are smaller than those of Appendix B: EC uses a 40 × 40 scan; MLL 12 × 12 and 18 × 18 meshes (6 × 6 and
@@ -65,16 +75,3 @@ What a round does on the machine:
 
 `kit/smart_local/config.json` holds the CLI versions, effort, time limits and concurrency. Its `upload.host` is a
 placeholder.
-
-## Tests
-
-Offline; no model session is started.
-
-```bash
-kit/smart_local/.venv/bin/python kit/tests/test_gate.py kit/SMART
-SMART_LOCAL_DIR=kit/smart_local kit/smart_local/.venv/bin/python kit/tests/test_runner_answers.py
-```
-
-`test_gate.py` exercises the workflow gate with a scripted adapter; `test_runner_answers.py` (8 cases) checks how the
-runner decides that a bare or skill case has an answer. Any Python ≥ 3.10 with numpy and scipy works in place of the
-kit's `.venv`.
