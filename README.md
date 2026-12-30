@@ -1,7 +1,7 @@
 # SMART
 
-> **Private draft, 2026-12-21. Not released.** Code license: *[pending]*. This repository will also hold the
-> analysis code, figure sources and survey code of the paper; for now it holds the SMART kit only.
+Code for the paper *SMART: Verifiable LLM-Agent Calculations for Interacting Electrons in Low-Dimensional Materials*.
+This repository holds the SMART kit: the skills, the workflow checks, the benchmark problems, the runner and the tests.
 
 SMART lets a language-model agent carry out Hartree–Fock (HF) calculations whose results a researcher can check
 without repeating them. It has three parts:
