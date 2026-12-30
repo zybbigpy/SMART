@@ -78,3 +78,7 @@ SMART_LOCAL_DIR=kit/smart_local kit/smart_local/.venv/bin/python kit/tests/test_
 `test_gate.py` exercises the workflow gate with a scripted adapter; `test_runner_answers.py` (8 cases) checks how the
 runner decides that a bare or skill case has an answer. Any Python ≥ 3.10 with numpy and scipy works in place of the
 kit's `.venv`.
+
+## License
+
+MIT; see [LICENSE](LICENSE).
